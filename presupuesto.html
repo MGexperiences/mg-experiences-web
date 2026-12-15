@@ -5619,13 +5619,14 @@ async function enviarConsulta(ev){
 
   if (document.getElementById('lfHp').value) return; // campo trampa: solo lo completa un bot
   const nombre  = document.getElementById('lfNombre').value.trim();
-  const tel     = document.getElementById('lfTel').value.replace(/[^\d+]/g, '');
+  // Solo dígitos con código de país: un "+" al principio la hoja lo toma como fórmula
+  const tel     = document.getElementById('lfTel').value.replace(/\D/g, '');
   const email   = document.getElementById('lfEmail').value.trim();
   const adultos = parseInt(document.getElementById('lfAdultos').value, 10) || 0;
   const chicos  = parseInt(document.getElementById('lfChicos').value, 10) || 0;
 
   if (nombre.length < 2){ err.textContent = 'Contanos tu nombre.'; return; }
-  if (tel.replace(/\D/g, '').length < 8){ err.textContent = 'Dejanos tu WhatsApp con código de país.'; return; }
+  if (tel.length < 8 || tel.length > 15){ err.textContent = 'Dejanos tu WhatsApp con código de país.'; return; }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Revisá el email.'; return; }
 
   btn.disabled = true; btn.textContent = 'Enviando...';
