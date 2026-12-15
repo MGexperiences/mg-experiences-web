@@ -161,14 +161,14 @@ footer{padding:2.5rem 0;font-size:.85rem;color:rgba(253,250,246,.55);text-align:
       <div class="ctas"><a class="btn f" id="ejCta" href="presupuesto.html" data-ev="presupuesto_ejemplo">Armar mi presupuesto</a></div>
     </div>
     <div class="ej-box" id="ejBox">
-      <div class="ej-row"><span>Casa <span id="ejCasa">Messina</span><small id="ejCasaD">10 noches · 5 habitaciones · hasta 12 personas</small></span><span id="ejCasaV">USD 14,120</span></div>
+      <div class="ej-row"><span><span id="ejCasa">Los Lagos 92</span><small id="ejCasaD">La casa, 10 noches · 5 habitaciones · hasta 12 personas</small></span><span id="ejCasaV">USD 18,820</span></div>
       <div class="ej-row"><span>Fee del resort<small>USD 27 por persona por día</small></span><span id="ejFee">USD 3,240</span></div>
       <div class="ej-row"><span>Traslado aeropuerto, ida y vuelta<small>Mini Bus hasta 16 personas</small></span><span>USD 530</span></div>
       <div class="ej-row"><span>Limpieza y desayuno<small>Los 10 días</small></span><span>USD 790</span></div>
       <div class="ej-row"><span>Un día de barco privado a Palmillas<small>Tiara 38, de 10 a 12 personas, de 9 a 18 h</small></span><span>USD 1,765</span></div>
       <div class="ej-row"><span>Niñera de día<small>5 días, hasta 2 chicos</small></span><span>USD 630</span></div>
-      <div class="ej-tot"><span>Total aproximado</span><b id="ejTot">USD 21,075</b></div>
-      <div class="ej-pp" id="ejPP">Unos USD 1,760 por persona por toda la estadía</div>
+      <div class="ej-tot"><span>Total aproximado</span><b id="ejTot">USD 25,775</b></div>
+      <div class="ej-pp" id="ejPP">Unos USD 2,150 por persona por toda la estadía</div>
       <p class="note">Precios de referencia en dólares, desde. Varían según la temporada y las fechas. No incluye vuelos, comidas fuera de la casa ni ingredientes.</p>
     </div>
   </div>
@@ -306,11 +306,15 @@ footer{padding:2.5rem 0;font-size:.85rem;color:rgba(253,250,246,.55);text-align:
     ejemplo();
   }
   function ejemplo(){
-    var c=villas.filter(function(v){return v.guests>=12&&v.price>0}).sort(function(a,b){return a.price-b.price})[0];
-    if(!c)return;
+    // Una casa de precio medio para 12 (ni la más barata ni la más cara), para que el ejemplo sea representativo
+    var l=villas.filter(function(v){return v.guests===12&&v.price>0});
+    if(!l.length)l=villas.filter(function(v){return v.guests>=12&&v.price>0});
+    if(!l.length)return;
+    l.sort(function(a,b){return a.price-b.price});
+    var c=l[Math.floor((l.length-1)/2)];
     var casa=c.price*10,total=casa+3240+530+790+1765+630;
     document.getElementById('ejCasa').textContent=c.name;
-    document.getElementById('ejCasaD').textContent='10 noches'+(c.hab?' · '+c.hab+' habitaciones':'')+' · hasta '+c.guests+' personas';
+    document.getElementById('ejCasaD').textContent='La casa, 10 noches'+(c.hab?' · '+c.hab+' habitaciones':'')+' · hasta '+c.guests+' personas';
     document.getElementById('ejCasaV').textContent=usd(casa);
     document.getElementById('ejTot').textContent=usd(total);
     document.getElementById('ejPP').textContent='Unos '+usd(Math.ceil(total/12/10)*10)+' por persona por toda la estadía';
