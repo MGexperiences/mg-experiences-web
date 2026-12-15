@@ -230,7 +230,7 @@ footer{padding:2.5rem 0;font-size:.85rem;color:rgba(253,250,246,.55);text-align:
       var hab=habM?parseInt(habM[1]):0,guests=paxM?parseInt(paxM[1]):(parseInt(r[6])||0);
       var foto=(r[14]||'').trim(),pdf=(r[13]||'').trim();
       var fotoUrl=(foto&&(foto.indexOf('thumbnail?id=')>-1||foto.indexOf('lh3.google')>-1))?foto:driveThumb(pdf);
-      villas.push({id:slug(nombre),name:(r[11]||'').trim()||nombre,hab:hab,guests:guests,foto:fotoUrl});
+      villas.push({id:slug(nombre),name:((r[11]||'').split('|')[0].trim()||nombre),hab:hab,guests:guests,foto:fotoUrl});
     }
     render(10);
   }
