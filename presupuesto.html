@@ -3082,6 +3082,28 @@ body.presupuesto-page .steps-bar{margin-bottom:2.2rem}
 .nav-volver:hover{color:var(--vl)}
 </style>
 
+<!-- MG: GA4 y reCAPTCHA v3 del presupuestador. Completar los dos IDs. -->
+<script>
+window.MG_GA4_ID='G-XXXXXXXXXX';            // ID de medición de GA4
+window.MG_RECAPTCHA_SITE_KEY='PEGAR_SITE_KEY'; // clave pública de reCAPTCHA v3
+(function(){
+  var id=window.MG_GA4_ID;
+  if(/^G-[A-Z0-9]{6,}$/.test(id) && id!=='G-XXXXXXXXXX'){
+    var g=document.createElement('script'); g.async=true;
+    g.src='https://www.googletagmanager.com/gtag/js?id='+encodeURIComponent(id);
+    document.head.appendChild(g);
+    window.dataLayer=window.dataLayer||[];
+    window.gtag=function(){dataLayer.push(arguments);};
+    gtag('js',new Date()); gtag('config',id);
+  }
+  var k=window.MG_RECAPTCHA_SITE_KEY;
+  if(k && k.indexOf('PEGAR')!==0){
+    var r=document.createElement('script'); r.async=true;
+    r.src='https://www.google.com/recaptcha/api.js?render='+encodeURIComponent(k);
+    document.head.appendChild(r);
+  }
+})();
+</script>
 </head>
 <body class="presupuesto-page">
 
@@ -3397,10 +3419,25 @@ body.presupuesto-page .steps-bar{margin-bottom:2.2rem}
       <div class="summary-box" id="summaryBox"></div>
       <div class="cnav">
         <button class="cbtn-back" onclick="goStep(4)">← Modificar</button>
-        <button class="cbtn-wa" id="submitBtn" onclick="enviarConsulta()">
-          Confirmar presupuesto ✦
-        </button>
       </div>
+      <form id="leadForm" onsubmit="enviarConsulta(event)" novalidate style="display:grid;gap:.7rem;margin-top:1.4rem;max-width:520px;margin-left:auto;margin-right:auto">
+        <div class="cpanel-sub" style="margin:0">¿Te confirmamos disponibilidad? Dejanos tu WhatsApp y te escribimos.</div>
+        <input id="lfNombre" class="lf-input" placeholder="Nombre" required autocomplete="given-name">
+        <input id="lfTel" class="lf-input" type="tel" placeholder="WhatsApp con código de país" required autocomplete="tel">
+        <input id="lfEmail" class="lf-input" type="email" placeholder="Email (opcional)" autocomplete="email">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
+          <label class="lf-label">Adultos <input id="lfAdultos" class="lf-input" type="number" min="1" value="2" oninput="this.dataset.touched='1'"></label>
+          <label class="lf-label">Chicos <input id="lfChicos" class="lf-input" type="number" min="0" value="0"></label>
+        </div>
+        <input id="lfHp" name="empresa" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <div id="lfError" style="color:#f3b4a8;font-size:.85rem;min-height:1em"></div>
+        <button class="cbtn-wa" id="submitBtn" type="submit">Consultar disponibilidad ✦</button>
+      </form>
+      <style>
+        .lf-input{width:100%;box-sizing:border-box;padding:.8rem 1rem;border-radius:8px;border:1px solid rgba(174,133,96,.35);background:rgba(253,250,246,.04);color:var(--wh);font-size:1rem}
+        .lf-input::placeholder{color:rgba(253,250,246,.45)}
+        .lf-label{display:grid;gap:.3rem;font-size:.8rem;color:rgba(253,250,246,.65)}
+      </style>
       <!-- Pantalla de confirmación -->
       <div id="confirmBox" style="display:none;text-align:center;padding:2.5rem 1.5rem">
         <div style="font-size:2.4rem;margin-bottom:1.2rem">✓</div>
@@ -4309,9 +4346,7 @@ function trackViewConfigurador() {
   if (typeof fbq !== 'undefined') {
     fbq('track', 'ViewContent', {
       content_name: 'Configurador de Presupuesto',
-      content_type: 'product',
-      value: 1.00,
-      currency: 'USD'
+      content_type: 'product'
     });
   }
 }
@@ -4328,43 +4363,15 @@ function trackVillaSelected(villaName, villaPrice) {
 }
 
 function trackPresupuestoViewed(presupuestoTotal) {
-  if (typeof fbq !== 'undefined') {
-    fbq('track', 'AddToCart', {
-      content_name: 'Presupuesto Generado',
-      content_type: 'product',
-      value: presupuestoTotal,
-      currency: 'USD'
-    });
+  // GA4: vio el resumen con el total
+  if (typeof gtag === 'function') {
+    gtag('event', 'presupuesto_visto', {currency:'USD', value: presupuestoTotal});
   }
 }
 
-function trackLeadCapturado(email, nombre, presupuesto) {
-  if (typeof fbq !== 'undefined') {
-    fbq('track', 'Lead', {
-      content_name: 'Lead Capturado',
-      content_type: 'lead',
-      value: presupuesto,
-      currency: 'USD'
-    });
-    
-    fbq('track', 'Contact', {
-      content_name: 'Cliente de Alto Valor',
-      value: presupuesto,
-      currency: 'USD'
-    });
-  }
-}
-
-function trackPresupuestoCompleto(montoTotal) {
-  if (typeof fbq !== 'undefined') {
-    fbq('track', 'Purchase', {
-      content_name: 'Presupuesto Completado',
-      content_type: 'product',
-      value: montoTotal,
-      currency: 'USD'
-    });
-  }
-}
+// Ya no se usan: el Lead se dispara solo cuando la consulta queda guardada (enviarConsulta)
+function trackLeadCapturado() {}
+function trackPresupuestoCompleto() {}
 
 // ── Total del presupuesto (usado por tracking y por el gate)
 function calculateTotal(){
@@ -4411,10 +4418,14 @@ function goStep(n){
   state.step=n;
   document.getElementById('panel'+n).classList.add('active');
   updateStepBar();
+  if (typeof gtag === 'function') gtag('event', 'presupuesto_paso', {paso: n});
   if(n===3) renderVillas();
   if(n===4) renderServices();
   if(n===5) {
     renderSummary();
+    window._mgSummaryShownAt = Date.now();
+    const lfAd = document.getElementById('lfAdultos');
+    if (lfAd && !lfAd.dataset.touched) lfAd.value = state.guests;
     // Track presupuesto visto
     const total = calculateTotal();
     trackPresupuestoViewed(total);
@@ -5288,102 +5299,157 @@ async function guardarContactoParcial(){
 }
 
 // ── Envía la consulta al Apps Script (flujo completo)
-async function enviarConsulta(){
-  const btn=document.getElementById('submitBtn');
-  if(!btn||btn.disabled) return;
+// ── Consulta del presupuestador: formulario corto, sin código por mail
+const WHATSAPP_MG = 'PEGAR_NUMERO_SIN_MAS'; // código de país + número, solo dígitos
 
-  // Necesita usuario verificado
-  if(!gateState.verified && sessionStorage.getItem('mg_verified')!=='1'){
-    openGate(); return;
-  }
-  // Recuperar userData de sesión si hace falta
-  if(!gateState.userData){
-    const saved=sessionStorage.getItem('mg_user');
-    if(saved) gateState.userData=JSON.parse(saved);
-    else { openGate(); return; }
-  }
+// Origen de la visita (campaña, gclid, fbclid) para guardarlo con la consulta
+(function guardarOrigen(){
+  try{
+    const p = new URLSearchParams(location.search);
+    const o = JSON.parse(sessionStorage.getItem('mg_origen') || '{}');
+    ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','gclid','fbclid']
+      .forEach(k => { if (p.get(k)) o[k] = p.get(k); });
+    if (!o.landing){ o.landing = location.pathname; o.referrer = document.referrer || ''; }
+    sessionStorage.setItem('mg_origen', JSON.stringify(o));
+  }catch(_){}
+})();
 
-  btn.disabled=true;
-  btn.textContent='Enviando...';
+function getRecaptchaToken(){
+  return new Promise(resolve => {
+    const k = window.MG_RECAPTCHA_SITE_KEY || '';
+    if (!window.grecaptcha || !k || k.indexOf('PEGAR') === 0) return resolve('');
+    grecaptcha.ready(() => grecaptcha.execute(k, {action:'lead'}).then(resolve).catch(() => resolve('')));
+  });
+}
 
-  const u=gateState.userData;
-  const clientData={
-    nombre:   u.nombre,
-    apellido: u.apellido,
-    email:    u.email,
-    pais:     u.pais,
-    telefono: u.tel
-  };
-  const pData=buildPresupuestoData();
+function mgLinkWhatsApp(nombre, pData, total){
+  if (!/^\d{8,15}$/.test(WHATSAPP_MG)) return '';
+  const villa = getVillas().find(v => v.id === state.villaId);
+  const txt = [
+    'Hola, soy ' + (nombre || '') + '. Armé un presupuesto en la web:',
+    villa ? 'Casa: ' + villa.name : '',
+    'Fechas: ' + pData.fechaLlegada + ' al ' + pData.fechaSalida + ' (' + pData.noches + ' noches)',
+    'Personas: ' + pData.adultos + ' adultos' + (pData.ninos ? ' y ' + pData.ninos + ' chicos' : ''),
+    total ? 'Total aproximado: USD ' + Number(total).toLocaleString() : '',
+    '¿Tienen disponibilidad?'
+  ].filter(Boolean).join('\n');
+  return 'https://wa.me/' + WHATSAPP_MG + '?text=' + encodeURIComponent(txt);
+}
 
-  try {
-    const params=new URLSearchParams();
-    params.append('cliente',    JSON.stringify(clientData));
-    params.append('presupuestoTexto', 'Presupuesto generado desde el sitio web');
-    params.append('clienteItems', JSON.stringify(pData));
-    params.append('source', 'web');
+async function enviarConsulta(ev){
+  if (ev && ev.preventDefault) ev.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  if (!btn || btn.disabled) return;
+  const err = document.getElementById('lfError');
+  err.textContent = '';
 
-    const res = await fetch(APPS_SCRIPT_URL, {
+  if (document.getElementById('lfHp').value) return; // campo trampa: solo lo completa un bot
+  const nombre  = document.getElementById('lfNombre').value.trim();
+  const tel     = document.getElementById('lfTel').value.replace(/[^\d+]/g, '');
+  const email   = document.getElementById('lfEmail').value.trim();
+  const adultos = parseInt(document.getElementById('lfAdultos').value, 10) || 0;
+  const chicos  = parseInt(document.getElementById('lfChicos').value, 10) || 0;
+
+  if (nombre.length < 2){ err.textContent = 'Contanos tu nombre.'; return; }
+  if (tel.replace(/\D/g, '').length < 8){ err.textContent = 'Dejanos tu WhatsApp con código de país.'; return; }
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Revisá el email.'; return; }
+
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  const token  = await getRecaptchaToken();
+  const origen = JSON.parse(sessionStorage.getItem('mg_origen') || '{}');
+  const pData  = buildPresupuestoData();
+  pData.adultos = adultos; pData.ninos = chicos;
+  const total   = calculateTotal();
+  const eventId = 'lead_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+
+  // Mismo envío que usaba la web (sin "action"), más los datos nuevos
+  const params = new URLSearchParams();
+  params.append('cliente', JSON.stringify({nombre, apellido:'', email, pais:'', telefono:tel}));
+  params.append('presupuestoTexto', 'Consulta desde el presupuestador web');
+  params.append('clienteItems', JSON.stringify(pData));
+  params.append('source', 'web');
+  params.append('origen', JSON.stringify(origen));
+  params.append('total', String(total));
+  params.append('eventId', eventId);
+  params.append('recaptchaToken', token);
+  params.append('elapsedMs', String(Date.now() - (window._mgSummaryShownAt || 0)));
+
+  let vf = null;
+  try{
+    const res  = await fetch(APPS_SCRIPT_URL, {
       method:'POST',
       headers:{'Content-Type':'application/x-www-form-urlencoded'},
       body: params.toString(),
       mode:'cors'
     });
-
-    let vf = null;
-    try {
-      const data = await res.json();
-      if(data.valoresFinales) vf = data.valoresFinales;
-    } catch(_){}
-
-    // Ocultar resumen y botones
-    document.getElementById('summaryBox').style.display='none';
-    document.querySelector('#panel5 .cnav').style.display='none';
-    document.querySelector('#panel5 .cpanel-sub').style.display='none';
-    // Restaurar secciones ocultas durante el resumen
-    document.body.classList.remove('showing-summary');
-
-    // Construir pantalla de confirmación con valores reales si los hay
-    const nombre = gateState.userData?.nombre || '';
-    let confirmHtml = `
-      <div style="text-align:center;padding:2rem 1rem">
-        <div style="font-size:2.5rem;margin-bottom:1.2rem;color:var(--v)">✓</div>
-        <div style="font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.28em;color:var(--v);text-transform:uppercase;margin-bottom:.8rem">Consulta enviada</div>
-        <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:1.4rem;color:var(--wh);margin-bottom:.5rem">Gracias${nombre?', '+nombre:''}.</div>
-        <div style="font-family:'Cormorant Garamond',serif;font-size:1rem;color:rgba(253,250,246,.55);line-height:1.8;margin-bottom:1.5rem">
-          El equipo de MG Experiences se contacta con vos a la brevedad para confirmar disponibilidad y ultimar los detalles.
-        </div>`;
-
-    if(vf && vf.total){
-      confirmHtml += `
-        <div style="border:.5px solid rgba(174,133,91,.25);padding:1.2rem 1.5rem;text-align:left;margin-bottom:1.2rem">
-          <div style="font-family:'Cinzel',serif;font-size:.48rem;letter-spacing:.2em;color:rgba(174,133,91,.6);text-transform:uppercase;margin-bottom:.8rem">Estimado de inversión</div>
-          ${vf.villa?`<div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-size:.9rem"><span style="color:rgba(253,250,246,.5)">Hospedaje</span><span style="color:var(--wh)">${vf.villa}</span></div>`:''}
-          ${vf.traslados&&vf.traslados!=='$0'?`<div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-size:.9rem"><span style="color:rgba(253,250,246,.5)">Traslados</span><span style="color:var(--wh)">${vf.traslados}</span></div>`:''}
-          ${vf.embarcaciones&&vf.embarcaciones!=='$0'?`<div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-size:.9rem"><span style="color:rgba(253,250,246,.5)">Embarcaciones</span><span style="color:var(--wh)">${vf.embarcaciones}</span></div>`:''}
-          ${vf.actividades&&vf.actividades!=='$0'?`<div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-size:.9rem"><span style="color:rgba(253,250,246,.5)">Actividades</span><span style="color:var(--wh)">${vf.actividades}</span></div>`:''}
-          ${vf.feeCDC&&vf.feeCDC!=='$0'?`<div style="display:flex;justify-content:space-between;margin-bottom:.4rem;font-size:.9rem"><span style="color:rgba(253,250,246,.5)">Fee CDC</span><span style="color:var(--wh)">${vf.feeCDC}</span></div>`:''}
-          <div style="border-top:.5px solid rgba(174,133,91,.2);margin-top:.8rem;padding-top:.8rem;display:flex;justify-content:space-between">
-            <span style="font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.15em;color:var(--vl);text-transform:uppercase">Total estimado</span>
-            <span style="font-size:1.1rem;color:var(--wh);font-family:'Playfair Display',serif">${vf.total}</span>
-          </div>
-          ${vf.porHuesped?`<div style="text-align:right;font-size:.78rem;color:rgba(253,250,246,.35);margin-top:.2rem">${vf.porHuesped} por persona</div>`:''}
-          <div style="font-size:.72rem;color:rgba(253,250,246,.25);margin-top:.8rem;font-style:italic">Valores en USD · Sujetos a disponibilidad · Válidos 7 días</div>
-        </div>`;
-    }
-
-    confirmHtml += `
-        </div>`;
-
-    document.getElementById('confirmBox').innerHTML = confirmHtml;
-    document.getElementById('confirmBox').style.display='block';
-
-  } catch(err) {
-    btn.disabled=false;
-    btn.textContent='Enviar consulta ✦';
-    alert('Hubo un error al enviar. Intentá de nuevo o escribinos por WhatsApp.');
+    const data = await res.json().catch(() => ({}));
+    if (data && data.ok === false) throw new Error(data.error || 'rechazado');
+    vf = (data && data.valoresFinales) || null;
+  }catch(e){
+    btn.disabled = false; btn.textContent = 'Consultar disponibilidad ✦';
+    const wa = mgLinkWhatsApp(nombre, pData, total);
+    err.innerHTML = 'No pudimos enviarlo. ' + (wa
+      ? '<a href="' + wa + '" target="_blank" rel="noopener" data-loc="error_form" style="color:var(--vl)">Escribinos por WhatsApp</a>.'
+      : 'Intentá de nuevo en un momento.');
+    return;
   }
+
+  // Medición: solo cuando la consulta quedó guardada
+  const villa = getVillas().find(v => v.id === state.villaId);
+  if (typeof gtag === 'function'){
+    gtag('event', 'generate_lead', {
+      currency:'USD', value: total,
+      villa: villa ? villa.name : '', noches: state.nights,
+      personas: adultos + chicos, lead_source: 'presupuestador'
+    });
+  }
+  if (typeof fbq === 'function'){
+    fbq('track', 'Lead', {content_name:'Presupuestador web', value: total, currency:'USD'}, {eventID: eventId});
+  }
+
+  // Pantalla de gracias
+  document.getElementById('summaryBox').style.display = 'none';
+  document.getElementById('leadForm').style.display = 'none';
+  document.querySelector('#panel5 .cnav').style.display = 'none';
+  document.querySelector('#panel5 .cpanel-sub').style.display = 'none';
+  document.body.classList.remove('showing-summary');
+
+  const wa = mgLinkWhatsApp(nombre, pData, total);
+  let html = `
+    <div style="text-align:center;padding:2rem 1rem">
+      <div style="font-size:2.5rem;margin-bottom:1.2rem;color:var(--v)">✓</div>
+      <div style="font-family:'Cinzel',serif;font-size:.55rem;letter-spacing:.28em;color:var(--v);text-transform:uppercase;margin-bottom:.8rem">Consulta enviada</div>
+      <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:1.4rem;color:var(--wh);margin-bottom:.5rem">Gracias${nombre ? ', ' + escapeHtmlMg(nombre) : ''}.</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:1rem;color:rgba(253,250,246,.7);line-height:1.8;margin-bottom:1.5rem">
+        Te escribimos por WhatsApp para confirmar disponibilidad, tarifas exactas y los detalles del viaje.
+      </div>`;
+  if (vf && vf.total){
+    html += `
+      <div style="border:.5px solid rgba(174,133,91,.25);padding:1.2rem 1.5rem;text-align:left;margin:0 auto 1.2rem;max-width:460px">
+        <div style="font-family:'Cinzel',serif;font-size:.48rem;letter-spacing:.2em;color:rgba(174,133,91,.6);text-transform:uppercase;margin-bottom:.8rem">Estimado de inversión</div>
+        <div style="display:flex;justify-content:space-between"><span style="color:rgba(253,250,246,.65)">Total estimado</span><span style="color:var(--wh)">${escapeHtmlMg(String(vf.total))}</span></div>
+        ${vf.porHuesped ? `<div style="text-align:right;font-size:.78rem;color:rgba(253,250,246,.5);margin-top:.2rem">${escapeHtmlMg(String(vf.porHuesped))} por persona</div>` : ''}
+        <div style="font-size:.72rem;color:rgba(253,250,246,.4);margin-top:.8rem;font-style:italic">Valores en USD · Sujetos a disponibilidad</div>
+      </div>`;
+  }
+  if (wa) html += `<a class="cbtn-wa" href="${wa}" target="_blank" rel="noopener" data-loc="gracias" style="display:inline-block;text-decoration:none">Seguir por WhatsApp ✦</a>`;
+  html += `</div>`;
+  document.getElementById('confirmBox').innerHTML = html;
+  document.getElementById('confirmBox').style.display = 'block';
 }
+
+function escapeHtmlMg(t){
+  return String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// Cualquier clic a WhatsApp en la página cuenta como contacto
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"],a[href^="whatsapp:"]');
+  if (!a) return;
+  if (typeof gtag === 'function') gtag('event', 'click_whatsapp', {link_location: a.dataset.loc || 'sitio'});
+  if (typeof fbq === 'function') fbq('track', 'Contact');
+});
+
 // ══════════════════════════════════════════
 // SISTEMA DE VERIFICACIÓN — Google Apps Script (VERSIÓN SEGURA v2)
 // ══════════════════════════════════════════════════════════════════
@@ -5789,10 +5855,7 @@ function showUnlockedBadge(){
 // ── Interceptar paso 4 del configurador para pedir verificación
 const _origGoStep=goStep;
 window.goStep=function(n){
-  if(n===4&&!gateState.verified&&sessionStorage.getItem('mg_verified')!=='1'){
-    openGate();
-    return;
-  }
+  // Compuerta del código por mail desactivada: los precios se ven sin dejar datos
   if(sessionStorage.getItem('mg_verified')==='1'&&!gateState.verified){
     gateState.verified=true;
     const saved=sessionStorage.getItem('mg_user');
@@ -6929,7 +6992,6 @@ setupScrollReveal();
     syncButtons();
     const verificado = sessionStorage.getItem('mg_verified')==='1';
     let target = Math.max(1, Math.min(5, d.step||1));
-    if(target>=4 && !verificado) target = 3;           // sin verificar, lo llevamos a la casa y de ahí pide datos
     if(target>=3 && !(state.dateIn && state.dateOut)) target = 1;
     if(target>=4 && !state.villaId) target = 3;
     window.goStep(target);
