@@ -3269,7 +3269,7 @@ body.has-total-bar .config{padding-bottom:7rem}
 </style>
 <!-- MG: reCAPTCHA v3 del presupuestador (GA4 ya está arriba). Completar la clave pública. -->
 <script>
-window.MG_RECAPTCHA_SITE_KEY='PEGAR_SITE_KEY'; // clave pública de reCAPTCHA v3
+window.MG_RECAPTCHA_SITE_KEY='6Lc9ZUkuAAAAAFHElRYrmf79MTRP1hWgee_JpQC9'; // clave pública de reCAPTCHA v3
 (function(){
   var k=window.MG_RECAPTCHA_SITE_KEY;
   if(k && k.indexOf('PEGAR')!==0){
@@ -5597,7 +5597,13 @@ function getRecaptchaToken(){
   return new Promise(resolve => {
     const k = window.MG_RECAPTCHA_SITE_KEY || '';
     if (!window.grecaptcha || !k || k.indexOf('PEGAR') === 0) return resolve('');
-    grecaptcha.ready(() => grecaptcha.execute(k, {action:'lead'}).then(resolve).catch(() => resolve('')));
+    // Si Google tarda, la consulta sale igual a los 4 segundos
+    const t = setTimeout(() => resolve(''), 4000);
+    try{
+      grecaptcha.ready(() => grecaptcha.execute(k, {action:'lead'})
+        .then(tok => { clearTimeout(t); resolve(tok || ''); })
+        .catch(() => { clearTimeout(t); resolve(''); }));
+    }catch(_){ clearTimeout(t); resolve(''); }
   });
 }
 
