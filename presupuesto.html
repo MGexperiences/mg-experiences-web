@@ -4326,13 +4326,13 @@ const barcos = [
    tipo:'Sport cruiser · cabina con aire acondicionado', destDesc:'Banco de arena natural · aguas poco profundas · ideal para relajarse · dentro del Parque Nacional del Este', duracion:'~30 min'},
   {id:'tiara38s',  name:'Tiara 38LS — Saona',            pax:'10 a 12',  price:2942, display:'Tiara 38LS | Saona',
    tipo:'Sport cruiser · cabina con aire acondicionado', destDesc:'Isla Saona · playa remota · aguas turquesas · reserva natural protegida', duracion:'~1 hora'},
-  {id:'azimuthp',  name:'Azimuth Flybridge 55 — Palmillas', pax:'13 a 16', price:4706, display:'Azimuth Flybridge 55 | Palmillas',
+  {id:'azimuthp',  name:'Azimuth Flybridge 55 — Palmillas', pax:'13 a 16', price:4706, display:'Azimuth Flybridge 55 | Salida general',
    tipo:'Flybridge · cubierta superior · sombra amplia', destDesc:'Banco de arena natural · aguas poco profundas · ideal para relajarse · dentro del Parque Nacional del Este', duracion:'~30 min'},
-  {id:'azimuthc',  name:'Azimuth Flybridge 55 — Catalina',  pax:'13 a 16', price:4706, display:'Azimuth Flybridge 55 | Catalina',
+  {id:'azimuthc',  name:'Azimuth Flybridge 55 — Catalina',  pax:'13 a 16', price:4706, display:'Azimuth Flybridge 55 | Salida general',
    tipo:'Flybridge · cubierta superior · sombra amplia', destDesc:'Isla virgen · aguas cristalinas · fondo de coral · playa blanca', duracion:'~25 min'},
-  {id:'catamaranp',name:'Catamarán — Palmillas',          pax:'17 a 35',  price:2589, display:'Catamaran | Palmillas',
+  {id:'catamaranp',name:'Catamarán — Palmillas',          pax:'17 a 35',  price:2589, display:'Catamaran | Salida general',
    tipo:'Catamarán · cubierta amplia · ideal grupos grandes', destDesc:'Banco de arena natural · aguas poco profundas · ideal para relajarse · dentro del Parque Nacional del Este', duracion:'~30 min'},
-  {id:'catamaranc',name:'Catamarán — Catalina',           pax:'17 a 35',  price:2589, display:'Catamaran | Catalina',
+  {id:'catamaranc',name:'Catamarán — Catalina',           pax:'17 a 35',  price:2589, display:'Catamaran | Salida general',
    tipo:'Catamarán · cubierta amplia · ideal grupos grandes', destDesc:'Isla virgen · aguas cristalinas · fondo de coral · playa blanca', duracion:'~25 min'},
 ];
 
@@ -5384,7 +5384,8 @@ function renderSummary(){
       label+=` × ${v.qty}`;
       amt=v.price*v.qty;
     }
-    if(v.perHour){const h=v.horas||v.minHoras||3;amt=v.price*h;label+=` (${h} h)`}
+    if(k.startsWith('aeropuerto_')){const q=v.qty||1;amt=v.price*q;label=v.name+` (${q} pers.)`}
+    else if(v.perHour){const h=v.horas||v.minHoras||3;amt=v.price*h;label+=` (${h} h)`}
     else if(v.perPerson){amt=v.price*guests;label+=` (${guests} pers.)`}
     else if(v.perNight){amt=v.price*nights;label+=` (${nights} ${nights===1?'noche':'noches'})`}
     else if(k.startsWith('aeropuerto_')){amt=v.price*v.qty;label+=` × ${v.qty} personas`}
@@ -5452,17 +5453,18 @@ function buildPresupuestoData(){
     unidad:'persona/dia'
   });
 
-  // Traslado
-  if(state.svcs['_traslado']){
-    const t=traslados.find(x=>x.id===state.svcs['traslado']);
-    if(t) items.push({
+  // Traslados — la pantalla guarda cada vehículo como traslado_<id> con su cantidad.
+  // El precio de la Data Base ya es ida + vuelta, así que la cantidad es la de vehículos.
+  traslados.forEach(t=>{
+    const sel=state.svcs['traslado_'+t.id];
+    if(sel) items.push({
       categoria:'Traslado',
       descripcion:t.name,
       display: t.display || t.name,
-      cantidad:2,
+      cantidad: sel.qty || 1,
       unidad:'ida+vuelta'
     });
-  }
+  });
 
   // Carritos
   carritos.forEach(c=>{
@@ -5488,17 +5490,17 @@ function buildPresupuestoData(){
     });
   });
 
-  // Aeropuerto VIP → segunda fila de Traslados en el sheet Base
-  if(state.aeropuertoId){
-    const a=aeropuerto.find(x=>x.id===state.aeropuertoId);
-    if(a) items.push({
+  // Migración VIP → filas de Traslados en el sheet Base (la pantalla guarda aeropuerto_<id> con personas)
+  aeropuerto.forEach(a=>{
+    const sel=state.svcs['aeropuerto_'+a.id];
+    if(sel) items.push({
       categoria:'Traslado',
       descripcion:a.name,
       display: a.display || a.name,
-      cantidad:guests,
+      cantidad: sel.qty || 1,
       unidad:'persona'
     });
-  }
+  });
 
   // Servicios villa
   villaServices.forEach(s=>{
