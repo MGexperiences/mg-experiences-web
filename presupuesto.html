@@ -5124,6 +5124,44 @@ function renderServices(){
   panel.innerHTML = html;
 }
 
+// Topes: la hoja de presupuesto tiene lugar fijo por sección. Si el cliente elige más, la hoja no lo muestra.
+const MG_TOPES = {
+  servicios:   {max:4,  msg:'Podés elegir hasta 4 servicios en la villa. Si necesitás más, escribinos y lo sumamos.'},
+  traslados:   {max:2,  msg:'Podés elegir hasta 2 opciones entre traslados y VIP en el aeropuerto. Si necesitás más, escribinos y lo sumamos.'},
+  carritos:    {max:1,  msg:'Podés elegir 1 tipo de carrito. Si necesitás otro, escribinos y lo sumamos.'},
+  barcos:      {max:3,  msg:'Podés elegir hasta 3 salidas en barco. Si necesitás más, escribinos y lo sumamos.'},
+  actividades: {max:17, msg:'Podés elegir hasta 17 actividades. Si necesitás más, escribinos y lo sumamos.'}
+};
+function mgContarSeleccion(tipo){
+  const sv = state.svcs || {};
+  if(tipo==='servicios') return villaServices.filter(s=>sv[s.id]).length;
+  if(tipo==='traslados') return traslados.filter(t=>sv['traslado_'+t.id]).length + aeropuerto.filter(a=>sv['aeropuerto_'+a.id]).length;
+  if(tipo==='carritos') return carritos.filter(c=>sv[c.id]).length;
+  if(tipo==='barcos') return Object.keys(state.barcos||{}).length;
+  if(tipo==='actividades') return Object.values(actividades).reduce((n,list)=>n+list.filter(a=>sv[a.id]).length,0);
+  return 0;
+}
+function mgAvisoTope(msg){
+  let el = document.getElementById('mg-aviso-tope');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'mg-aviso-tope';
+    el.setAttribute('role','status');
+    el.style.cssText = 'position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:9999;max-width:min(92vw,460px);padding:.9rem 1.2rem;border-radius:10px;background:rgba(20,32,26,.96);border:1px solid rgba(174,133,96,.5);color:#fdfaf6;font-size:.85rem;line-height:1.5;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35);transition:opacity .3s';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.style.opacity = '0'; }, 4500);
+}
+// Devuelve true si ya se llegó al tope (y avisa)
+function mgLlegoAlTope(tipo){
+  const t = MG_TOPES[tipo];
+  if(t && mgContarSeleccion(tipo) >= t.max){ mgAvisoTope(t.msg); return true; }
+  return false;
+}
+
 // Selectors para opciones únicas (radio-style)
 function selectBarco(id){
   const b=barcos.find(x=>x.id===id);
@@ -5133,6 +5171,7 @@ function selectBarco(id){
     delete state.barcos[id];
     delete state.svcs['_barco_'+id];
   } else {
+    if(mgLlegoAlTope('barcos')) return;
     // Permitir múltiples barcos (uno por destino)
     state.barcos[id] = { qty: 1, price: b.price, name: b.name };
     state.svcs['_barco_'+id] = { price: b.price, name: b.name, qty: 1 };
@@ -5170,6 +5209,7 @@ function toggleTransladoMulti(id,name,price,pax){
   if(state.svcs[key]){
     delete state.svcs[key];
   } else {
+    if(mgLlegoAlTope('traslados')) return;
     state.svcs[key] = {price, name, qty: 1, perQty: true};
   }
   renderServices();
@@ -5189,6 +5229,7 @@ function toggleGolfQty(id,name,price,unit){
   if(state.svcs[id]){
     delete state.svcs[id];
   } else {
+    if(carritos.some(c=>c.id===id) && mgLlegoAlTope('carritos')) return;
     state.svcs[id] = {price, name, qty: 1, perNight: true};
   }
   renderServices();
@@ -5213,6 +5254,7 @@ function toggleAeropuertoQty(id,name,price){
   if(state.svcs[key]){
     delete state.svcs[key];
   } else {
+    if(mgLlegoAlTope('traslados')) return;
     state.svcs[key] = {price, name, qty: 1, perPerson: true};
   }
   renderServices();
@@ -5229,6 +5271,7 @@ function changeAeropuertoQty(id,delta){
 function toggleSvcItem(id,price,name,unit){
   if(state.svcs[id]){delete state.svcs[id];}
   else{
+    if(villaServices.some(s=>s.id===id) && mgLlegoAlTope('servicios')) return;
     const svc = villaServices.find(s=>s.id===id) || {};
     if(svc.perHour){
       state.svcs[id]={price,name,unit,perHour:true,horas:svc.minHoras||3,minHoras:svc.minHoras||3,maxHoras:svc.maxHoras||8};
@@ -5256,6 +5299,7 @@ function toggleActiv(id,price,name,unit){
   if(state.svcs[id]){
     delete state.svcs[id];
   } else {
+    if(mgLlegoAlTope('actividades')) return;
     const defaultQty = ['persona','adulto','niño'].includes(unit) ? state.guests : 1;
     // Para golf: guardar personas y dias separados
     const isGolf = unit === 'persona' && (id==='teeth'||id==='dye'||id==='links');
