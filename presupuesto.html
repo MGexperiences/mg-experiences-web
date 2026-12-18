@@ -3609,10 +3609,10 @@ window.MG_RECAPTCHA_SITE_KEY='6Lc9ZUkuAAAAAFHElRYrmf79MTRP1hWgee_JpQC9'; // clav
         <button class="cbtn-back" onclick="goStep(4)">← Modificar</button>
       </div>
       <form id="leadForm" onsubmit="enviarConsulta(event)" novalidate style="display:grid;gap:.7rem;margin-top:1.4rem;max-width:520px;margin-left:auto;margin-right:auto">
-        <div class="cpanel-sub" style="margin:0">¿Te confirmamos disponibilidad? Dejanos tu WhatsApp y te escribimos.</div>
+        <div class="cpanel-sub" style="margin:0">¿Te confirmamos disponibilidad? Dejanos tu WhatsApp y tu email y te escribimos.</div>
         <input id="lfNombre" class="lf-input" placeholder="Nombre" required autocomplete="given-name">
         <input id="lfTel" class="lf-input" type="tel" placeholder="WhatsApp con código de país" required autocomplete="tel">
-        <input id="lfEmail" class="lf-input" type="email" placeholder="Email (opcional)" autocomplete="email">
+        <input id="lfEmail" class="lf-input" type="email" placeholder="Email" required autocomplete="email">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
           <label class="lf-label">Adultos <input id="lfAdultos" class="lf-input" type="number" min="1" value="2" oninput="this.dataset.touched='1'"></label>
           <label class="lf-label">Chicos <input id="lfChicos" class="lf-input" type="number" min="0" value="0"></label>
@@ -5679,7 +5679,8 @@ async function enviarConsulta(ev){
 
   if (nombre.length < 2){ err.textContent = 'Contanos tu nombre.'; return; }
   if (tel.length < 8 || tel.length > 15){ err.textContent = 'Dejanos tu WhatsApp con código de país.'; return; }
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent = 'Revisá el email.'; return; }
+  if (!email){ err.textContent = 'Dejanos tu email.'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ err.textContent = 'Revisá el email.'; return; }
 
   btn.disabled = true; btn.textContent = 'Enviando...';
   const token  = await getRecaptchaToken();
