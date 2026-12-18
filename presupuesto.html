@@ -3613,6 +3613,7 @@ window.MG_RECAPTCHA_SITE_KEY='6Lc9ZUkuAAAAAFHElRYrmf79MTRP1hWgee_JpQC9'; // clav
         <input id="lfNombre" class="lf-input" placeholder="Nombre" required autocomplete="given-name">
         <input id="lfTel" class="lf-input" type="tel" placeholder="WhatsApp con código de país" required autocomplete="tel">
         <input id="lfEmail" class="lf-input" type="email" placeholder="Email" required autocomplete="email">
+        <label class="lf-check"><input id="lfPromos" type="checkbox"> Quiero recibir promociones y novedades de MG Experiences por mail</label>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.7rem">
           <label class="lf-label">Adultos <input id="lfAdultos" class="lf-input" type="number" min="1" value="2" oninput="this.dataset.touched='1'"></label>
           <label class="lf-label">Chicos <input id="lfChicos" class="lf-input" type="number" min="0" value="0"></label>
@@ -3624,6 +3625,8 @@ window.MG_RECAPTCHA_SITE_KEY='6Lc9ZUkuAAAAAFHElRYrmf79MTRP1hWgee_JpQC9'; // clav
       <style>
         .lf-input{width:100%;box-sizing:border-box;padding:.8rem 1rem;border-radius:8px;border:1px solid rgba(174,133,96,.35);background:rgba(253,250,246,.04);color:var(--wh);font-size:1rem}
         .lf-input::placeholder{color:rgba(253,250,246,.45)}
+        .lf-check{display:flex;align-items:flex-start;gap:.55rem;font-size:.85rem;line-height:1.35;color:rgba(253,250,246,.75);cursor:pointer;text-align:left}
+        .lf-check input{margin:.15rem 0 0;accent-color:#AE8560;width:16px;height:16px;flex:0 0 auto}
         .lf-label{display:grid;gap:.3rem;font-size:.8rem;color:rgba(253,250,246,.65)}
       </style>
       <!-- Pantalla de confirmación -->
@@ -5692,7 +5695,8 @@ async function enviarConsulta(ev){
 
   // Mismo envío que usaba la web (sin "action"), más los datos nuevos
   const params = new URLSearchParams();
-  params.append('cliente', JSON.stringify({nombre, apellido:'', email, pais:'', telefono:tel}));
+  const aceptaPromos = !!(document.getElementById('lfPromos') && document.getElementById('lfPromos').checked);
+  params.append('cliente', JSON.stringify({nombre, apellido:'', email, pais:'', telefono:tel, aceptaPromos}));
   params.append('presupuestoTexto', 'Consulta desde el presupuestador web' + (state.fechasFlexibles ? ' — FECHAS APROXIMADAS (el cliente no tiene fecha exacta: ' + (state.flexLabel||'') + ')' : ''));
   params.append('clienteItems', JSON.stringify(pData));
   params.append('source', 'web');
